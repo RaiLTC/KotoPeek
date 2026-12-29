@@ -1,6 +1,7 @@
 using KotoPeek.Settings;
 using KotoPeek.UI;
 using MinimalGame;
+using SkiaSharp;
 
 namespace KotoPeek.Tests;
 
@@ -33,23 +34,28 @@ public sealed class ModSettingsTests : IDisposable
         Assert.DoesNotContain("made-up-key", File.ReadAllText(FilePath));
     }
 
-    [Fact]
-    public void KeepImportedColors()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("#abcdef")]
+    public void KeepCustomColors(string? mastered)
     {
         ModSettings settings = Load();
-        settings.Imported = new WordColors("Imported", "#4b8dff", "#4ac34a", "#e8a735");
-        settings.WordColors = ModSettings.ImportedPosition;
+        settings.Custom = new WordColors("Custom", "#4b8dff", "#4ac34a", "#e8a735")
+        {
+            Mastered = mastered == null ? null : SKColor.Parse(mastered)
+        };
+        settings.WordColors = ModSettings.CustomPosition;
         settings.Save();
 
-        Assert.Equal(settings.Imported, Themes.WordColorsOf(Load()));
+        Assert.Equal(settings.Custom, Themes.WordColorsOf(Load()));
     }
 
     [Fact]
-    public void DropImportedColorsThatCannotBeRead()
+    public void DropCustomColorsThatCannotBeRead()
     {
-        File.WriteAllText(FilePath, """{"ImportedColors": ["#4b8dff", "blue-ish", null]}""");
+        File.WriteAllText(FilePath, """{"CustomColors": ["#4b8dff", "blue-ish", "#4ac34a", null, null]}""");
 
-        Assert.Null(Load().Imported);
+        Assert.Null(Load().Custom);
     }
 
     [Fact]

@@ -25,6 +25,11 @@ public sealed partial class SettingsWindow
 
     public override void Type(char key)
     {
+        if (_typedColor != null)
+        {
+            TypeColor(key);
+            Changed = true;
+        }
         if (_typedSize == null) return;
         if (key == '\b') _typedSize = _typedSize.Length > 0 ? _typedSize[..^1] : "";
         else if (key == '\r') FinishTyping();
@@ -35,6 +40,7 @@ public sealed partial class SettingsWindow
     public override void Click(float x, float y)
     {
         if (_typedSize != null && NameAt(x, y) != "size") FinishTyping();
+        if (_typedColor != null && NameAt(x, y) != FieldName(_editedState)) FinishTypingColor();
         base.Click(x, y);
     }
 

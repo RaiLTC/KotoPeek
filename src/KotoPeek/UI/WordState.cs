@@ -1,9 +1,11 @@
 namespace KotoPeek.UI;
 
-/// <summary>How well the player knows a word. Words that are known well have none.</summary>
+/// <summary>How well the player knows a word.</summary>
 public enum WordState
 {
     New,
     Learning,
-    Due
+    Due,
+    Mature,
+    Mastered
 }

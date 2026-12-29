@@ -29,7 +29,7 @@ public static class Themes
     /// <summary>The set of word colors that is picked in the settings.</summary>
     public static WordColors WordColorsOf(ModSettings settings)
     {
-        if (settings.WordColors == ModSettings.ImportedPosition && settings.Imported is { } imported) return imported;
+        if (settings.WordColors == ModSettings.CustomPosition && settings.Custom is { } custom) return custom;
         IReadOnlyList<WordColors> sets = Find(settings.Theme).WordColors;
         return sets[Math.Clamp(settings.WordColors, 0, sets.Count - 1)];
     }
@@ -73,7 +73,7 @@ public static class Themes
         var wordColors = new[]
         {
             new WordColors("Classic", "#6cb6ff", "#7fe08f", "#ff7ba8"),
-            new WordColors("Reef", "#35dcff", "#ffd92e", "#ff8468"),
+            new WordColors("Reef", "#35dcff", "#c3a0ff", "#ff8468"),
             new WordColors("Deep sea", "#a9b4ff", "#4fe6b4", "#ffa63d")
         };
         return new ThemeChoice(NormalName, light, dark, wordColors, DefaultWordColors: 2);

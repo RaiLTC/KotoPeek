@@ -3,6 +3,7 @@ using KotoPeek.Settings;
 using KotoPeek.Tests.Fakes;
 using KotoPeek.UI;
 using KotoPeek.Voice;
+using SkiaSharp;
 
 namespace KotoPeek.Tests;
 
@@ -84,28 +85,84 @@ public sealed class SettingsWindowTests : IDisposable
     }
 
     [Fact]
+    public void StartCustomColorsFromThePickedSet()
+    {
+        _driver.Click("colours 1");
+        WordColors reef = Themes.WordColorsOf(_settings);
+
+        _driver.Click("colours -1");
+        Assert.Equal(reef with { Name = "Custom" }, Themes.WordColorsOf(_settings));
+
+        _driver.Click("colour Learning");
+        _window.Type('4');
+        _driver.Click("colour Due"); // leaves the unfinished one as it was
+        foreach (char key in "4b8dff") _window.Type(key);
+        WordColors custom = Themes.WordColorsOf(_settings);
+        Assert.Equal((reef.New, reef.Learning), (custom.New, custom.Learning));
+        Assert.NotEqual(reef.Due, custom.Due);
+
+        // The set itself stays as it was, and the own one is kept
+        _driver.Click("colours 1");
+        Assert.Equal(reef, Themes.WordColorsOf(_settings));
+        _driver.Click("colours -1");
+        Assert.Equal(custom, Themes.WordColorsOf(_settings));
+    }
+
+    [Theory]
+    [InlineData("4b8dff", "#4b8dff")]
+    [InlineData("#4B8D\b\b8dff", "#4b8dff")]
+    [InlineData("4b8\r", null)]
+    [InlineData("hello\r", null)]
+    public void TypeAColor(string keys, string? expected)
+    {
+        _driver.Click("colours -1");
+        SKColor before = Themes.WordColorsOf(_settings).New;
+
+        _driver.Click("colour New");
+        foreach (char key in keys) _window.Type(key);
+
+        Assert.Equal(expected == null ? before : SKColor.Parse(expected), Themes.WordColorsOf(_settings).New);
+    }
+
+    [Fact]
+    public void ColorKnownWordsOnlyWhenWanted()
+    {
+        _driver.Click("colours -1");
+        Assert.Null(Themes.WordColorsOf(_settings).Mature);
+
+        _driver.Click("colour Mature");
+        foreach (char key in "4b8dff") _window.Type(key);
+        _driver.Click("colour Mastered");
+        foreach (char key in "4ac34a") _window.Type(key);
+        _driver.Click("colour Mature"); // clicking elsewhere changes nothing
+        _driver.Click("colour Mastered");
+        _window.Type('\r'); // an empty field removes the color
+
+        WordColors colors = Themes.WordColorsOf(_settings);
+        Assert.Equal((SKColor.Parse("#4b8dff"), null), (colors.Mature, colors.Mastered));
+    }
+
+    [Fact]
     public void ImportCopiedColors()
     {
         _clipboard = "#4b8dff #4ac34a #e8a735";
+        _driver.Click("colours -1");
 
         _driver.Click("import colours");
-        Assert.Equal(new WordColors("Imported", "#4b8dff", "#4ac34a", "#e8a735"), Themes.WordColorsOf(_settings));
 
-        _driver.Click("colours 0");
-        Assert.Equal("Classic", Themes.WordColorsOf(_settings).Name);
-        _driver.Click("colours -1");
-        Assert.Equal("Imported", Themes.WordColorsOf(_settings).Name);
+        Assert.Equal(new WordColors("Custom", "#4b8dff", "#4ac34a", "#e8a735"), Themes.WordColorsOf(_settings));
     }
 
     [Fact]
     public void KeepTheColorsWhenOtherTextWasCopied()
     {
-        WordColors before = Themes.WordColorsOf(_settings);
         _clipboard = "not colours";
+        _driver.Click("colours -1");
+        WordColors before = Themes.WordColorsOf(_settings);
 
         _driver.Click("import colours");
 
-        Assert.Equal((before, null), (Themes.WordColorsOf(_settings), _settings.Imported));
+        Assert.Equal(before, Themes.WordColorsOf(_settings));
     }
 
     [Fact]

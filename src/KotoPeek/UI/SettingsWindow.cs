@@ -11,6 +11,11 @@ public sealed partial class SettingsWindow : Window
     private const float Small = 13.5f;
     private static readonly string[] Services = { ModSettings.NoService, ModSettings.Jiten, ModSettings.Jpdb };
 
+    // A cup with a handle and steam. The font has no emoji
+    private static readonly SKPath Coffee = SKPath.ParseSvgPathData(
+        "M1.5 6H12V7H13A2.5 2.5 0 0 1 13 12H11.6A4 4 0 0 1 8 14H5.5A4 4 0 0 1 1.5 10ZM12 8.4V10.6H13A1.1 1.1 0 0 0 13 8.4Z" +
+        "M4 0.8H5.3V4.4H4ZM6.6 0.8H7.9V4.4H6.6ZM9.2 0.8H10.5V4.4H9.2ZM1 14.8H12.5V16H1Z");
+
     private readonly DictionaryUpdates _updates;
     private readonly Voicevox _voicevox;
     private readonly ISpeaker _speaker;
@@ -47,8 +52,18 @@ public sealed partial class SettingsWindow : Window
         if (key != null) Save(() => Settings.PopupKey = key);
     });
 
-    protected override void LayOutHead(Page page, float height) =>
+    protected override void LayOutHead(Page page, float height)
+    {
         page.Label("Settings", 0, height / 2 - 21 * 0.75f, 21, Theme.Text, bold: true);
+        if (_actions.OpenSupport is not { } openSupport) return;
+        const string label = "Buy me";
+        const float size = 13, padding = 12, gap = 6;
+        float labelWidth = page.Measure(label, size, bold: true), width = padding + labelWidth + gap + IconSize + padding;
+        var bounds = SKRect.Create(LookButtonLeft(page) - 8 - width, (height - 32) / 2, width, 32);
+        page.Button("support", bounds, Plain, openSupport);
+        page.Label(label, bounds.Left + padding, bounds.MidY - size * 0.75f, size, Plain.Text, bold: true);
+        DrawIcon(page, Coffee, bounds.Right - padding - IconSize, bounds.MidY - IconSize / 2 - 0.5f, Plain.Text);
+    }
 
     protected override void LayOut(Page page)
     {
@@ -87,9 +102,7 @@ public sealed partial class SettingsWindow : Window
             page.Text(hint, Small, Theme.Muted, indent: 16);
         }
         page.Y += 9;
-        var last = new List<RowButton> { new("close", "Close", Plain, _actions.Close) };
-        if (_actions.OpenSupport is { } openSupport) last.Add(new("support", "Buy me a coffee", Plain, openSupport));
-        page.Row(last);
+        page.Row(new[] { new RowButton("close", "Close", Plain, _actions.Close) });
     }
 
     private void Heading(Page page, string text)

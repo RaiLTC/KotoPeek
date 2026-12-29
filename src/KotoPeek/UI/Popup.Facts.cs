@@ -64,7 +64,7 @@ public sealed partial class Popup
     private SKColor? StateColor()
     {
         if (_card.StateFor(Settings) is not { } state) return null;
-        return Theme.Ink(Themes.WordColorsOf(Settings).Of(state));
+        return Themes.WordColorsOf(Settings).Of(state) is { } color ? Theme.Ink(color) : null;
     }
 
     private void DrawFrequency(Page page, string label, SKRect box)

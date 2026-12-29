@@ -40,9 +40,9 @@ public sealed record CopiedColors(SKColor? New, SKColor? Learning, SKColor? Due)
         return found is { New: null, Learning: null, Due: null } ? null : found;
     }
 
-    /// <summary>Fills in the colors that weren't found with those of another set.</summary>
+    /// <summary>Puts the colors that were found in place of those of another set.</summary>
     public WordColors Over(WordColors other, string name) =>
-        new(name, New ?? other.New, Learning ?? other.Learning, Due ?? other.Due);
+        other with { Name = name, New = New ?? other.New, Learning = Learning ?? other.Learning, Due = Due ?? other.Due };
 
     private static CopiedColors? ReadThemeCode(string code)
     {

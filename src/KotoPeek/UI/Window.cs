@@ -69,6 +69,8 @@ public abstract class Window
         }
     }
 
+    protected const float IconSize = 17;
+
     /// <summary>Where the button for the light and dark look is. It is the last one, unless the window has others after it.</summary>
     protected virtual float LookButtonLeft(Page page) => page.Width - 32;
 
@@ -282,12 +284,18 @@ public abstract class Window
             Settings.Save();
         });
         SKPath icon = Settings.Dark ? Sun : Moon;
+        DrawIcon(page, icon, bounds.Left + 7.5f, bounds.Top + 7.5f, color);
+    }
+
+    /// <summary>Draws an icon that is 16 wide and high, a bit larger.</summary>
+    protected static void DrawIcon(Page page, SKPath icon, float left, float top, SKColor color)
+    {
         page.Add(canvas =>
         {
             using var paint = new SKPaint { Color = color, IsAntialias = true };
             canvas.Save();
-            canvas.Translate(bounds.Left + 7.5f, bounds.Top + 7.5f);
-            canvas.Scale(17 / 16f);
+            canvas.Translate(left, top);
+            canvas.Scale(IconSize / 16);
             canvas.DrawPath(icon, paint);
             canvas.Restore();
         });

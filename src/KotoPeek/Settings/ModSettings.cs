@@ -13,8 +13,8 @@ public sealed class ModSettings
     public const string NoService = "None", Jiten = "Jiten", Jpdb = "JPDB";
     public const int SmallestText = 12, LargestText = 32;
 
-    /// <summary>Stands for the imported word colors, which come after those of any theme.</summary>
-    public const int ImportedPosition = -1;
+    /// <summary>Stands for the custom word colors, which come after those of any theme.</summary>
+    public const int CustomPosition = -1;
 
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 
@@ -31,7 +31,7 @@ public sealed class ModSettings
     /// <summary>Whether the game's texts have small readings above the kanji.</summary>
     public bool Furigana { get; set; } = true;
 
-    /// <summary>The position of the picked set of word colors for each theme, or <see cref="ImportedPosition"/>.</summary>
+    /// <summary>The position of the picked set of word colors for each theme, or <see cref="CustomPosition"/>.</summary>
     public Dictionary<string, int> WordColorsByTheme { get; set; } = new();
 
     [JsonIgnore]
@@ -41,16 +41,24 @@ public sealed class ModSettings
         set => WordColorsByTheme[Theme] = value;
     }
 
-    /// <summary>The imported colors for new, learning and due words, such as #6cb6ff.</summary>
-    public string[]? ImportedColors { get; set; }
+    /// <summary>
+    /// The custom colors for new, learning, due, mature and mastered words, such as #6cb6ff.
+    /// The last two can be null, for the game's own color.
+    /// </summary>
+    public string?[]? CustomColors { get; set; }
 
     [JsonIgnore]
-    public WordColors? Imported
+    public WordColors? Custom
     {
-        get => ImportedColors is { } colors ? new WordColors("Imported", colors[0], colors[1], colors[2]) : null;
-        set => ImportedColors = value == null
+        get
+        {
+            if (CustomColors == null) return null;
+            SKColor?[] colors = CustomColors.Select(ParseColor).ToArray();
+            return new WordColors("Custom", colors[0]!.Value, colors[1]!.Value, colors[2]!.Value, colors[3], colors[4]);
+        }
+        set => CustomColors = value == null
             ? null
-            : new[] { value.New, value.Learning, value.Due }.Select(color => color.ToString()).ToArray();
+            : new[] { value.New, value.Learning, value.Due, value.Mature, value.Mastered }.Select(color => color?.ToString()).ToArray();
     }
 
     /// <summary><see cref="NoService"/>, <see cref="Jiten"/> or <see cref="Jpdb"/>.</summary>
@@ -151,6 +159,8 @@ public sealed class ModSettings
         return new ModSettings();
     }
 
+    private static SKColor? ParseColor(string? text) => SKColor.TryParse(text, out SKColor color) ? color : null;
+
     // The file can be changed by hand
     private void Repair(GameAdapter game)
     {
@@ -159,7 +169,7 @@ public sealed class ModSettings
         if (PopupKey == null || !game.Input.KnowsKey(PopupKey)) PopupKey = game.Input.DefaultPopupKey;
         WordColorsByTheme ??= new Dictionary<string, int>();
         DeckByService ??= new Dictionary<string, long>();
-        if (ImportedColors?.Length != 3 || !ImportedColors.All(color => SKColor.TryParse(color, out _))) ImportedColors = null;
+        if (CustomColors?.Length != 5 || CustomColors.Take(3).Any(color => ParseColor(color) == null)) CustomColors = null;
         DictionariesOff ??= Array.Empty<string>();
         MaleVoice ??= Voicevox.DefaultMale;
         FemaleVoice ??= Voicevox.DefaultFemale;

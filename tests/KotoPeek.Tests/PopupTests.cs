@@ -95,6 +95,18 @@ public sealed class PopupTests : IDisposable
     }
 
     [Theory]
+    [InlineData("mature", WordState.Mature)]
+    [InlineData("mastered", WordState.Mastered)]
+    [InlineData("blacklisted", null)]
+    public void KnownWordsKeepTheGamesColorInEverySet(string name, WordState? expected)
+    {
+        WordState? state = new FakeCard(Quick, name).StateFor(_settings);
+
+        Assert.Equal(expected, state);
+        if (state is { } known) Assert.All(Themes.All.SelectMany(theme => theme.WordColors), set => Assert.Null(set.Of(known)));
+    }
+
+    [Theory]
     [InlineData(true, 242)]
     [InlineData(false, 255)]
     public async Task IsAsSeeThroughAsWanted(bool isSeeThrough, byte opacity)

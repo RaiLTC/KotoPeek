@@ -47,10 +47,10 @@ public sealed class CopiedColorsTests
     {
         CopiedColors copied = CopiedColors.Read(".jiten-word.new { color: #4b8dff }")!;
 
-        WordColors colors = copied.Over(new WordColors("Other", "#111111", "#222222", "#333333"), "Imported");
+        WordColors colors = copied.Over(new WordColors("Other", "#111111", "#222222", "#333333"), "Custom");
 
         Assert.True(copied.IsPartial);
-        Assert.Equal(new WordColors("Imported", "#4b8dff", "#222222", "#333333"), colors);
+        Assert.Equal(new WordColors("Custom", "#4b8dff", "#222222", "#333333"), colors);
     }
 
     [Theory]
