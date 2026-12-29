@@ -1,0 +1,39 @@
+<!--
+  For Unity games with BepInEx 5 (Mono). Import this into the project of a game, see docs/adding-a-game.md.
+  It is source code and not a dll, because each game comes with its own version of Unity.
+  Set GameFolder, and GameAssemblies (its "Managed" folder), before importing.
+-->
+<Project>
+  <PropertyGroup>
+    <BepInExAssemblies>$(GameFolder)\BepInEx\core\</BepInExAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- KotoPeek isn't in the solution of the game, and would be built as Debug otherwise -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="KotoPeek.Unity" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\KotoPeek\KotoPeek.csproj" />
+    <Reference Include="$(MSBuildThisFileDirectory)..\..\lib\SkiaSharp.dll" />
+    <Reference Include="$(MSBuildThisFileDirectory)..\..\lib\System.Text.Json.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\lib\libSkiaSharp.dll" Link="libSkiaSharp.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="$(BepInExAssemblies)BepInEx.dll" Private="false" />
+    <Reference Include="$(BepInExAssemblies)0Harmony.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)\UnityEngine.UIModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameFolder" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(BepInExAssemblies)BepInEx.dll')">
+    <Error Text="The game with BepInEx wasn't found in '$(GameFolder)'. Set the folder in Local.props, see the readme." />
+  </Target>
+</Project>

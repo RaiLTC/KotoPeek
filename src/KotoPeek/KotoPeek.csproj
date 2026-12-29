@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Description>Looks up Japanese words, and draws the windows that show them. Knows nothing about any game.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\NotoSansJP-Regular.ttf" LogicalName="NotoSansJP-Regular.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="KotoPeek.Tests" />
+    <Using Include="KotoPeek.Compatibility" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="$(LibraryFolder)Concentus.dll" />
+    <Reference Include="$(LibraryFolder)SkiaSharp.dll" />
+    <Reference Include="$(LibraryFolder)System.Text.Json.dll" />
+    <Reference Include="$(LibraryFolder)System.Text.Encodings.Web.dll" />
+  </ItemGroup>
+</Project>
