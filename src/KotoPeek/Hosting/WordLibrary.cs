@@ -15,6 +15,7 @@ internal sealed class WordLibrary
     private volatile WordList? _words;
     private IReadOnlyList<InstalledDictionary> _wordsFrom = Array.Empty<InstalledDictionary>();
     private Task _reading = Task.CompletedTask;
+    private volatile bool _hasNewWords;
 
     /// <param name="folder">Where the player puts dictionaries for Yomitan.</param>
     public WordLibrary(string folder, ModSettings settings, Action<string> log)
@@ -39,6 +40,24 @@ internal sealed class WordLibrary
         if (_words != null && inUse.SequenceEqual(_wordsFrom)) return;
         _wordsFrom = inUse;
         _reading = Task.Run(() => LoadWords(inUse));
+    }
+
+    /// <summary>Whether the words are others than at the last call. Texts have to be split again then.</summary>
+    public bool TakeNewWords()
+    {
+        bool hasNew = _hasNewWords;
+        _hasNewWords = false;
+        return hasNew;
+    }
+
+    /// <summary>What the player has to do before words can be looked up, or null when they can, or when it isn't known yet.</summary>
+    public string? MissingSetup(ModSettings settings)
+    {
+        if (settings.Service == ModSettings.Jpdb && settings.JpdbApiKey.Trim() == "") return "JPDB needs your API key. You can add it in the settings.";
+        if (settings.Service != ModSettings.NoService || _words is not { Count: 0 } || !_reading.IsCompleted) return null;
+        return Dictionaries.Count > 0
+            ? "None of the dictionaries that are switched on has words in it. Switch one on in the settings, or pick Jiten or JPDB there."
+            : "There is nothing to look words up in yet. Add a dictionary for Yomitan in the settings, or pick Jiten or JPDB there.";
     }
 
     /// <summary>Starts using the website and key that are set now.</summary>
@@ -74,5 +93,6 @@ internal sealed class WordLibrary
             _words = new WordList();
             _log($"Can't read the words: {error}");
         }
+        _hasNewWords = true;
     }
 }

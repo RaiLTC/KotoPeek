@@ -8,11 +8,11 @@ namespace KotoPeek.UI;
 public abstract class Window
 {
     /// <summary>All sizes are for this width. <see cref="Render"/> makes everything larger or smaller together.</summary>
-    public const float Width = 420;
+    public const float Width = 460;
 
     protected const float SidePadding = 14;
     private const float OutsideWidth = 2, LineWidth = 2, Inside = OutsideWidth + LineWidth;
-    private const float FullHeadHeight = 54;
+    private const float HeadRow = 54;
     private const float TopPadding = 12, BottomPadding = 14;
     private const float ListRow = 33, LongestList = 6 * ListRow;
 
@@ -53,11 +53,14 @@ public abstract class Window
 
     protected virtual bool HasHead => true;
 
-    private float HeadHeight => HasHead ? FullHeadHeight : 0;
+    /// <summary>The height of what is below the first row of the head.</summary>
+    protected virtual float SecondHeadRow => 0;
+
+    private float HeadHeight => HasHead ? HeadRow + SecondHeadRow : 0;
     private float BodyTop => Inside + HeadHeight + TopPadding;
 
     /// <summary>Handles what has arrived in the background. Call it once per frame.</summary>
-    public void Update()
+    public virtual void Update()
     {
         while (Arrived.TryDequeue(out Action? handle))
         {
@@ -66,6 +69,10 @@ public abstract class Window
         }
     }
 
+    /// <summary>Where the button for the light and dark look is. It is the last one, unless the window has others after it.</summary>
+    protected virtual float LookButtonLeft(Page page) => page.Width - 32;
+
+    /// <param name="height">The height of the first row.</param>
     protected abstract void LayOutHead(Page page, float height);
 
     /// <summary>Fills the body from top to bottom.</summary>
@@ -84,7 +91,7 @@ public abstract class Window
         if (HasHead)
         {
             DrawLookButton(_head);
-            LayOutHead(_head, HeadHeight);
+            LayOutHead(_head, HeadRow);
         }
         LayOut(_body);
         if (_list == null) _openList = null;
@@ -267,7 +274,7 @@ public abstract class Window
 
     private void DrawLookButton(Page page)
     {
-        var bounds = SKRect.Create(page.Width - 32, (HeadHeight - 32) / 2, 32, 32);
+        var bounds = SKRect.Create(LookButtonLeft(page), (HeadRow - 32) / 2, 32, 32);
         SKColor color = Theme.Muted;
         page.Button("look", bounds, new ButtonLook(color, color), () =>
         {

@@ -1,12 +1,12 @@
 # KotoPeek
 
-Look up Japanese words inside games. Hold a key over a word and a window shows its reading, pitch accent, frequency, meaning and the explanations of your own dictionaries. Words can have the color of how well you know them on Jiten or JPDB, and VOICEVOX can read lines aloud.
+Look up Japanese words inside games. Hold a key over a word and a window shows its reading, pitch accent, frequency, meaning and the explanations of your own dictionaries. Words can have the color of how well you know them on Jiten or JPDB, and [VOICEVOX](https://voicevox.hiroshiba.jp) can read lines aloud, as long as it is installed and open.
 
 This repository is the part that is the same for every game. **To play, get the version for your game:**
 
 | Game | Get it |
 | --- | --- |
-| Dave the Diver | [KotoPeek for Dave the Diver](https://github.com/RaiLTC/KotoPeek-DaveTheDiver) |
+| Dave the Diver | [KotoPeek - Dave the Diver](https://github.com/RaiLTC/KotoPeek-DaveTheDiver) |
 
 **To add a game, see [Add your own game](docs/adding-a-game.md).** You only write what is special about that game: where its text is, how to draw on it, and its keys. The windows, dictionaries, websites, voices and settings are already here.
 

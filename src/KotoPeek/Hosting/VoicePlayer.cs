@@ -21,6 +21,8 @@ internal sealed class VoicePlayer : ISpeaker
     /// <summary>Who says the text that is on screen, or "" for texts that nobody says.</summary>
     public string Speaker { get; set; } = "";
 
+    public bool CanSpeak => _voicevox.IsOpen;
+
     public void Speak(string text, Action<string> onProblem)
     {
         Task<string> voice = _voices.PickAsync(Speaker); // the same for all sentences
@@ -72,7 +74,7 @@ internal sealed class VoicePlayer : ISpeaker
             catch (Exception error)
             {
                 bool isClosed = error is HttpRequestException { InnerException: not null } or OperationCanceledException;
-                onProblem(isClosed ? "Open VOICEVOX to hear this" : error.Message);
+                onProblem(isClosed ? "VOICEVOX has to be installed and open to hear this" : error.Message);
             }
         });
     }

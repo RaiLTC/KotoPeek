@@ -22,6 +22,7 @@ internal sealed class WordPopup
     private readonly Fonts _fonts;
     private readonly ISpeaker _speaker;
     private readonly Func<Word, Task<bool[]?>> _guessPitch;
+    private readonly Func<string?> _missingSetup;
     private readonly Action<string> _log;
     private IWordService _service;
     private ParsedTexts _texts;
@@ -39,6 +40,7 @@ internal sealed class WordPopup
     private float _rested;
 
     /// <param name="guessPitch">Used for words without a pitch accent.</param>
+    /// <param name="missingSetup">What the player has to do before words can be looked up, or null.</param>
     public WordPopup(
         GameAdapter game,
         ModSettings settings,
@@ -47,6 +49,7 @@ internal sealed class WordPopup
         Fonts fonts,
         ISpeaker speaker,
         Func<Word, Task<bool[]?>> guessPitch,
+        Func<string?> missingSetup,
         Action<string> log)
     {
         _game = game;
@@ -56,6 +59,7 @@ internal sealed class WordPopup
         _fonts = fonts;
         _speaker = speaker;
         _guessPitch = guessPitch;
+        _missingSetup = missingSetup;
         _log = log;
         _texts = new ParsedTexts(service, log);
     }
@@ -84,8 +88,11 @@ internal sealed class WordPopup
     {
         Close();
         _service = service;
-        _texts = new ParsedTexts(service, _log);
+        SplitAgain();
     }
+
+    /// <summary>Forgets how texts were split, for when there are other words now.</summary>
+    public void SplitAgain() => _texts = new ParsedTexts(_service, _log);
 
     public void Close()
     {
@@ -164,6 +171,13 @@ internal sealed class WordPopup
     private void OpenWhenReady(float seconds)
     {
         if (_waitingFor is not { } wanted) return;
+        if (_missingSetup() is { } missing)
+        {
+            _waitingFor = null;
+            if (_shown is { Word: null } && _shown.Text.Text == wanted.Text.Text) return;
+            Open(new SetupWindow(_settings, _fonts, missing, () => WantsSettings = true), new WordPlace(wanted.Text, null, new List<SKRect> { wanted.Bounds }));
+            return;
+        }
         if (_texts.Request(wanted.Text.Text, urgent: true) is not { } words)
         {
             _waited += seconds;
@@ -176,22 +190,26 @@ internal sealed class WordPopup
 
         List<SKRect> lines = LinesOf(wanted.Text, word);
         if (lines.Count == 0) lines.Add(wanted.Bounds);
-        _view?.Dispose();
-        _shown = new WordPlace(wanted.Text, word, lines);
         Opening?.Invoke(wanted.Text);
         var popup = new Popup(word.Card, _service, _dictionaries, _settings, _fonts, _speaker, _guessPitch, () => WantsSettings = true);
-        _view = new WindowView(popup, _game.Canvas);
+        Open(popup, new WordPlace(wanted.Text, word, lines));
+    }
+
+    private void Open(Window window, WordPlace place)
+    {
+        _view?.Dispose();
+        _shown = place;
+        _view = new WindowView(window, _game.Canvas);
     }
 
     private void Show(SKPoint mouse)
     {
         if (_view == null || _shown == null) return;
         // The text can move. If it is gone or says something else now, the pop-up stays where it is.
-        List<SKRect> lines = _shown.Text.IsCurrent ? LinesOf(_shown.Text, _shown.Word) : new List<SKRect>();
-        if (lines.Count > 0)
+        if (_shown.Word is { } word && _shown.Text.IsCurrent && LinesOf(_shown.Text, word) is { Count: > 0 } lines)
         {
             _shown = _shown with { Lines = lines };
-            Underline(_shown);
+            Underline(_shown.Text, word, lines);
         }
 
         // Above or below the word, on the side with more room, and never over it
@@ -205,11 +223,11 @@ internal sealed class WordPopup
             above >= below ? aboveEnd - size.Height : belowStart));
     }
 
-    private void Underline(WordPlace place)
+    private void Underline(IGameText text, Token word, List<SKRect> lines)
     {
-        SKColor color = InkOf(place.Text, place.Word);
-        float thickness = Math.Max(2, MathF.Round(place.Lines[0].Height / 12));
-        foreach (SKRect line in place.Lines)
+        SKColor color = InkOf(text, word);
+        float thickness = Math.Max(2, MathF.Round(lines[0].Height / 12));
+        foreach (SKRect line in lines)
             _game.Canvas.FillBox(SKRect.Create(line.Left, line.Bottom, line.Width, thickness), color);
     }
 
@@ -223,5 +241,6 @@ internal sealed class WordPopup
     private List<SKRect> LinesOf(IGameText text, Token word) =>
         _texts.Get(text.Text) is { } words ? text.LinesOf(index => words[index] == word) : new List<SKRect>();
 
-    private sealed record WordPlace(IGameText Text, Token Word, List<SKRect> Lines);
+    /// <param name="Word">Null while words can't be looked up yet.</param>
+    private sealed record WordPlace(IGameText Text, Token? Word, List<SKRect> Lines);
 }

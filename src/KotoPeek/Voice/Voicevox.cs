@@ -29,6 +29,7 @@ public sealed class Voicevox
     private readonly HttpClient _http;
     private readonly Dictionary<(string Text, int Style), Sound> _cache = new();
     private Dictionary<string, int> _styles = new();
+    private int _failures;
 
     public Voicevox(HttpMessageHandler? handler = null)
     {
@@ -37,6 +38,24 @@ public sealed class Voicevox
             BaseAddress = new Uri("http://127.0.0.1:50021"),
             Timeout = TimeSpan.FromSeconds(30)
         };
+    }
+
+    /// <summary>Whether VOICEVOX is there, as of the last <see cref="CheckAsync"/>.</summary>
+    public bool IsOpen { get; private set; }
+
+    /// <summary>Looks whether VOICEVOX is open. While it is busy, it can be late to answer, so it only counts as closed after two tries.</summary>
+    public async Task CheckAsync()
+    {
+        try
+        {
+            using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await _http.GetStringAsync("/version", cancel.Token).ConfigureAwait(false);
+            (IsOpen, _failures) = (true, 0);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+        {
+            if (++_failures >= 2) IsOpen = false;
+        }
     }
 
     /// <summary>The characters that VOICEVOX has. Ones that are too new to be in the lists above are offered as both.</summary>

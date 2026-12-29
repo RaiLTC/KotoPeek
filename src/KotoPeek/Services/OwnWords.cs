@@ -42,6 +42,7 @@ public sealed class OwnWords : IWordService
     {
         WordList? list;
         while ((list = _list()) == null) await Task.Delay(200).ConfigureAwait(false);
+        if (list.Count == 0) return texts.Select(_ => Array.Empty<Token>()).ToArray();
         return texts.Select(text => Split(text, list).ToArray()).ToArray();
     }
 

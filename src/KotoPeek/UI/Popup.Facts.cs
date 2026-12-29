@@ -85,11 +85,15 @@ public sealed partial class Popup
     {
         List<string> morae = Pitch.MoraeOf(_word!.Reading);
         bool hasParticle = pitch.Length == morae.Count + 1; // VOICEVOX only knows the word itself
-        if (!hasParticle && pitch.Length != morae.Count || left + pitch.Length * 23 > page.Width) return left;
+        if (!hasParticle && pitch.Length != morae.Count) return left;
+        // A long word's kana are closer together. More graphs are only drawn next to it when they fit.
+        float step = left == 0 ? Math.Min(23, page.Width / pitch.Length) : 23;
+        if (step < 13 || left + pitch.Length * step > page.Width) return left;
+        float size = Math.Min(13, step * 0.75f);
         float top = page.Y;
         SKColor color = Theme.Text;
-        SKPoint[] points = pitch.Select((high, i) => new SKPoint(left + 8 + i * 23, top + (high ? 5 : 19))).ToArray();
-        for (int i = 0; i < morae.Count; i++) page.Label(morae[i], points[i].X - page.Measure(morae[i], 13) / 2, top + 25, 13, color);
+        SKPoint[] points = pitch.Select((high, i) => new SKPoint(left + 8 + i * step, top + (high ? 5 : 19))).ToArray();
+        for (int i = 0; i < morae.Count; i++) page.Label(morae[i], points[i].X - page.Measure(morae[i], size) / 2, top + 25, size, color);
         page.Add(canvas =>
         {
             using var paint = new SKPaint { Color = color, IsAntialias = true, StrokeWidth = 2 };
@@ -106,6 +110,6 @@ public sealed partial class Popup
             paint.IsStroke = true;
             canvas.DrawCircle(points[^1], 3, paint);
         });
-        return left + pitch.Length * 23 + 14;
+        return left + pitch.Length * step + 14;
     }
 }

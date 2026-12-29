@@ -5,6 +5,7 @@ namespace KotoPeek.Tests.Fakes;
 
 internal sealed class FakeSpeaker : ISpeaker
 {
+    public bool CanSpeak { get; set; } = true;
     public List<string> Heard { get; } = new();
 
     public void Speak(string text, Action<string> onProblem) => Heard.Add(text);

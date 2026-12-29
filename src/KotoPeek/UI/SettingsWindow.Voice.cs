@@ -9,7 +9,8 @@ public sealed partial class SettingsWindow
     private void LayOutVoice(Page page)
     {
         Heading(page, "Voice (VOICEVOX)");
-        if (_voiceNote != "") page.Text(_voiceNote, Small, Theme.Muted);
+        page.Text(_voiceNote != "" ? _voiceNote : "Only works while VOICEVOX is installed and open", Small, Theme.Muted);
+        page.Y += 5;
         foreach (bool male in new[] { true, false })
         {
             string which = male ? "male" : "female", name = male ? Settings.MaleVoice : Settings.FemaleVoice;
@@ -61,7 +62,7 @@ public sealed partial class SettingsWindow
             _voices[male] = all;
             OpenList($"voices {(male ? "male" : "female")}");
         });
-    }, _ => _voiceNote = "Open VOICEVOX to choose a voice");
+    }, _ => _voiceNote = "VOICEVOX has to be installed and open to choose a voice");
 
     private void PickVoice(bool male, string voice)
     {

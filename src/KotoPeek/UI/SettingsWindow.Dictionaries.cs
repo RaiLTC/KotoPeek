@@ -24,12 +24,13 @@ public sealed partial class SettingsWindow
         }
         page.Y += 9;
         if (_updates.IsBusy) return;
-        page.Row(new RowButton[]
+        var buttons = new List<RowButton>
         {
-            UpdateButton(),
             new("folder", "Open folder", Plain, _actions.OpenFolder),
             new("reload", "Read again", Plain, () => _ = _updates.ReloadAsync())
-        });
+        };
+        if (_updates.Lines.Count > 0) buttons.Insert(0, UpdateButton());
+        page.Row(buttons);
     }
 
     private RowButton UpdateButton()

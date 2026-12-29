@@ -38,6 +38,8 @@ public abstract class UnityAdapter : GameAdapter
 
     public override string ReadClipboard() => GUIUtility.systemCopyBuffer ?? "";
 
+    public override void OpenLink(string link) => Application.OpenURL(link);
+
     public override void Dispose()
     {
         _input.Dispose();

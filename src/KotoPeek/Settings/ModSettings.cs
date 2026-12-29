@@ -85,9 +85,9 @@ public sealed class ModSettings
     /// <summary>Whether words that only mirror another form can be rated.</summary>
     public bool GradeRedundant { get; set; }
 
-    /// <summary>The dictionary, or the website, whose explanation was picked last.</summary>
-    public string WordButton { get; set; } = "en";
-    public string KanjiButton { get; set; } = "kanji-en";
+    /// <summary>The dictionary, or the website, whose explanation was picked last. The first one until then.</summary>
+    public string WordButton { get; set; } = "";
+    public string KanjiButton { get; set; } = "";
 
     /// <summary>The ids of the dictionaries that are switched off.</summary>
     public string[] DictionariesOff { get; set; } = Array.Empty<string>();

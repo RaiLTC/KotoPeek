@@ -87,7 +87,9 @@ public sealed partial class SettingsWindow : Window
             page.Text(hint, Small, Theme.Muted, indent: 16);
         }
         page.Y += 9;
-        page.Row(new[] { new RowButton("close", "Close", Plain, _actions.Close) });
+        var last = new List<RowButton> { new("close", "Close", Plain, _actions.Close) };
+        if (_actions.OpenSupport is { } openSupport) last.Add(new("support", "Buy me a coffee", Plain, openSupport));
+        page.Row(last);
     }
 
     private void Heading(Page page, string text)

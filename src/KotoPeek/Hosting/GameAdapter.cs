@@ -37,6 +37,12 @@ public abstract class GameAdapter : IDisposable
 
     public virtual void OpenFolder(string folder) => Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
 
+    /// <summary>The page where players can support the maker of this mod. The settings then have a button for it at the bottom.</summary>
+    public virtual string? SupportLink => null;
+
+    /// <summary>Opens a page in the player's browser.</summary>
+    public virtual void OpenLink(string link) => Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
+
     /// <summary>Undoes everything that was changed in the game.</summary>
     public virtual void Dispose() { }
 }

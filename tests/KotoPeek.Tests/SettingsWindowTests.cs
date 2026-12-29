@@ -109,6 +109,20 @@ public sealed class SettingsWindowTests : IDisposable
     }
 
     [Fact]
+    public void OfferSupportOnlyWhenTheModHasAPage()
+    {
+        Assert.False(_driver.Has("support"));
+        int opened = 0;
+        var actions = new SettingsActions(() => "", () => new FakeService(), () => { }, () => { }, OpenSupport: () => opened++);
+        var updates = new DictionaryUpdates(_dictionaries);
+        var driver = new WindowDriver(new SettingsWindow(_settings, new Fonts(), updates, new Voicevox(_voicevox), _speaker, actions));
+
+        driver.Click("support");
+
+        Assert.Equal(1, opened);
+    }
+
+    [Fact]
     public void RemoveAKey()
     {
         _settings.JitenApiKey = "test-key-1234";

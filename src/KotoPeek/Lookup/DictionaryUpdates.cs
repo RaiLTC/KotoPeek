@@ -65,7 +65,7 @@ public sealed class DictionaryUpdates
     private string Overview()
     {
         string installed = _dictionaries.Count == 0
-            ? "None yet. Put zips of dictionaries for Yomitan in the folder."
+            ? "None yet. Put zips of dictionaries for Yomitan in the folder, then press \"Read again\"."
             : $"{Files().Count()} installed";
         return string.Join("\n", _dictionaries.Problems.Prepend(installed));
     }

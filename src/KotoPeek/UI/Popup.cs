@@ -11,6 +11,7 @@ public sealed partial class Popup : Window
 {
     private const string ServiceButton = "service";
     private const string SettingsKey = "F8";
+    private const string AddToDeck = "Deck +", InDeck = "In deck";
     private static readonly TimeSpan RateAgainAfter = TimeSpan.FromSeconds(1);
 
     private static readonly SKColor Red = SKColor.Parse("#d32c27"); // 言ノ果テ
@@ -43,6 +44,7 @@ public sealed partial class Popup : Window
     private string? _openKanji;
     private bool _rating, _justRated;
     private bool _addingToDeck;
+    private bool _couldSpeak;
     private IReadOnlyList<Deck> _decks = Array.Empty<Deck>();
 
     /// <param name="guessPitch">
@@ -67,55 +69,61 @@ public sealed partial class Popup : Window
         if (card.CanUseDecks) Run(CheckDecksAsync, _ => { }); // the button still works without it
     }
 
+    public override void Update()
+    {
+        base.Update();
+        if (_couldSpeak == _speaker.CanSpeak) return;
+        _couldSpeak = !_couldSpeak;
+        Changed = true;
+    }
+
     private IReadOnlyList<string> Grades => Settings.GradeRedundant ? _card.GradesWhenRedundant : _card.Grades;
 
     /// <summary>Without a website, everything comes from the dictionaries.</summary>
     private bool HasService => _service.Name != "";
 
+    private bool HasReading => _word != null && _word.Reading != "" && _word.Reading != _word.Spelling;
+
+    protected override float SecondHeadRow => HasReading ? 21 : 0;
+
+    /// <summary>The same for both labels, so the buttons next to it stay in place.</summary>
+    private float DeckButtonWidth(Page page) =>
+        new[] { AddToDeck, InDeck }.Max(label => page.WidthOf(new RowButton("decks", label, Plain, ToggleDecks)));
+
+    protected override float LookButtonLeft(Page page) =>
+        base.LookButtonLeft(page) - (_word != null && _card.CanUseDecks ? DeckButtonWidth(page) + 8 : 0);
+
     protected override void LayOutHead(Page page, float height)
     {
         if (_word == null) return;
-        float space = page.Width - 32 - 10;
+        float space = LookButtonLeft(page) - 10;
         if (_card.CanUseDecks)
         {
-            var button = new RowButton("decks", IsInUsersDeck ? "In deck" : "Deck +", Plain, ToggleDecks);
-            float width = page.WidthOf(button);
-            var bounds = SKRect.Create(page.Width - 32 - 8 - width, (height - 32) / 2, width, 32);
-            page.Button(button, bounds);
+            float width = DeckButtonWidth(page);
+            var bounds = SKRect.Create(page.Width - width, (height - 32) / 2, width, 32);
+            page.Button(new RowButton("decks", IsInUsersDeck ? InDeck : AddToDeck, Plain, ToggleDecks), bounds);
             ShowList("decks", bounds, true, true, _decks.Select(deck =>
             {
                 string label = IsIn(deck) ? $"{deck.Name} ✓" : deck.Name;
                 return (label, deck.Id == UsersDeck, (Action)(() => Pick(deck)));
             }).ToArray());
-            space = bounds.Left - 10;
         }
         if (_openSettings != null)
         {
             var button = new RowButton("settings", SettingsKey, Plain, _openSettings);
-            float width = page.WidthOf(button);
-            float right = _card.CanUseDecks ? space + 10 - 8 : page.Width - 32 - 8;
-            page.Button(button, SKRect.Create(right - width, (height - 32) / 2, width, 32));
-            space = right - width - 10;
+            float width = page.WidthOf(button), left = LookButtonLeft(page) - 8 - width;
+            page.Button(button, SKRect.Create(left, (height - 32) / 2, width, 32));
+            space = left - 10;
         }
 
-        const float reading = 16;
         float size = 25;
-        bool hasReading = _word.Reading != _word.Spelling && _word.Reading != "";
-        float Both() => page.Measure(_word.Spelling, size, true) + (hasReading ? 10 + page.Measure(_word.Reading, reading) : 0);
-        if (Both() <= space || !hasReading)
-        {
-            while (size > 14 && Both() > space) size--;
-            page.Label(page.Shorten(_word.Spelling, size, space, true), 0, height / 2 - size * 0.75f, size, Theme.Text, bold: true);
-            if (!hasReading) return;
-            float baseline = height / 2 - size * 0.75f + size * 0.98f;
-            page.Label(_word.Reading, page.Measure(_word.Spelling, size, true) + 10, baseline - reading * 0.98f, reading, Theme.Muted);
-            return;
-        }
-        // A long word has its reading above it
-        size = 20;
-        while (size > 12 && page.Measure(_word.Spelling, size, true) > space) size--;
-        page.Label(page.Shorten(_word.Reading, 12, space), 0, 5, 12, Theme.Muted);
-        page.Label(page.Shorten(_word.Spelling, size, space, true), 0, 34 - size * 0.75f, size, Theme.Text, bold: true);
+        while (size > 14 && page.Measure(_word.Spelling, size, true) > space) size--;
+        page.Label(page.Shorten(_word.Spelling, size, space, true), 0, height / 2 - size * 0.75f, size, Theme.Text, bold: true);
+        if (!HasReading) return;
+        // Below the buttons, a reading has the whole width
+        size = 16;
+        while (size > 11 && page.Measure(_word.Reading, size) > page.Width) size--;
+        page.Label(page.Shorten(_word.Reading, size, page.Width), 0, height - 10, size, Theme.Muted);
     }
 
     protected override void LayOut(Page page)
@@ -129,13 +137,13 @@ public sealed partial class Popup : Window
 
         var sounds = new List<RowButton>();
         if (_card.HasSound) sounds.Add(new("hear service", $"▶ {_service.Name}", Plain, () => Hear(PlayFromService)));
-        sounds.Add(new("hear voicevox", "▶ VOICEVOX", Plain, () => Hear(onProblem => _speaker.Speak(_word, onProblem))));
-        page.Row(sounds);
+        if (_speaker.CanSpeak) sounds.Add(new("hear voicevox", "▶ VOICEVOX", Plain, () => Hear(onProblem => _speaker.Speak(_word, onProblem))));
+        if (sounds.Count > 0) page.Row(sounds);
 
         RowButton[] grades = GradeButtons().ToArray();
         if (grades.Length > 0)
         {
-            page.Y += 9;
+            if (sounds.Count > 0) page.Y += 9;
             page.Row(grades);
         }
         if (_note != "")
@@ -169,15 +177,6 @@ public sealed partial class Popup : Window
 
     private bool IsIn(Deck deck) => _card.DeckIds.Contains(deck.Id);
 
-    /// <summary>What to do when there are none, or "" when there are.</summary>
-    private string NoDictionaries()
-    {
-        if (_dictionaries.InUse.Count > 0) return "";
-        return _dictionaries.Count > 0
-            ? $"All dictionaries are off, see {SettingsKey}"
-            : $"Put dictionaries for Yomitan in the mod's folder to see their explanations, see {SettingsKey}";
-    }
-
     private async Task LoadAsync()
     {
         Word word = await _card.LoadWordAsync().ConfigureAwait(false);
@@ -189,7 +188,7 @@ public sealed partial class Popup : Window
             await Task.Delay(250).ConfigureAwait(false);
         }
         LookupResult lookup = _dictionaries.LookUp(word.Spelling, word.Reading);
-        Arrived.Enqueue(() => (_lookup, _problem) = (lookup, NoDictionaries()));
+        Arrived.Enqueue(() => (_lookup, _problem) = (lookup, ""));
     }
 
     private void Hear(Action<Action<string>> play)

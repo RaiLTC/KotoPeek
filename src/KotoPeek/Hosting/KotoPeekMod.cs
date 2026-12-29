@@ -11,6 +11,7 @@ public sealed class KotoPeekMod : IDisposable
 {
     private const float LongestWaitForWords = 2; // seconds
     private const float WheelStep = 60;
+    private const float CheckVoicevoxEvery = 3; // seconds
 
     private readonly GameAdapter _game;
     private readonly InputTracker _input;
@@ -26,6 +27,8 @@ public sealed class KotoPeekMod : IDisposable
 
     private bool _isSelecting;
     private float _waitedForWords;
+    private float _sinceVoicevoxCheck = CheckVoicevoxEvery;
+    private Task _voicevoxCheck = Task.CompletedTask;
     private bool _ignoresHeldKey; // after a click on something else, the pop-up key has to be pressed again
     private bool _isPaused;
 
@@ -43,7 +46,8 @@ public sealed class KotoPeekMod : IDisposable
         _library = new WordLibrary(dictionaries, Settings, log);
         _voice = new VoicePlayer(_voicevox, Settings, CharacterVoices, game.Sound);
         IWordService service = _library.CreateService(Settings);
-        _popup = new WordPopup(game, Settings, service, _library.Dictionaries, _fonts, _voice, GuessPitchAsync, log);
+        string? MissingSetup() => _library.MissingSetup(Settings);
+        _popup = new WordPopup(game, Settings, service, _library.Dictionaries, _fonts, _voice, GuessPitchAsync, MissingSetup, log);
         _popup.Opening += text => _voice.Speaker = text.Speaker;
         _selection = new TextSelection(game.Screen, _popup.WordAt);
         _voiceSwitch = new VoiceSwitch(Settings, game);
@@ -66,6 +70,8 @@ public sealed class KotoPeekMod : IDisposable
         _input.Update();
         _voice.Update();
         _library.Update();
+        if (_library.TakeNewWords() && Settings.Service == ModSettings.NoService) _popup.SplitAgain();
+        CheckVoicevox(seconds);
         SKPoint mouse = _game.Input.Mouse;
         bool isHeld = _input.IsPopupKeyDown(Settings);
         if (!isHeld) _ignoresHeldKey = false;
@@ -117,7 +123,8 @@ public sealed class KotoPeekMod : IDisposable
             Connect,
             () => _game.OpenFolder(_library.Folder),
             () => _settingsView?.Close(),
-            _game.HasFurigana);
+            _game.HasFurigana,
+            _game.SupportLink is { } link ? () => _game.OpenLink(link) : null);
         _settingsView = new SettingsView(new SettingsWindow(Settings, _fonts, _library.Updates, _voicevox, _voice, actions), _game);
     }
 
@@ -210,12 +217,21 @@ public sealed class KotoPeekMod : IDisposable
         if (selected != "") _voice.Speak(selected, _problem.Show);
     }
 
+    /// <summary>Without VOICEVOX, there are no buttons for it.</summary>
+    private void CheckVoicevox(float seconds)
+    {
+        _sinceVoicevoxCheck += seconds;
+        if (_sinceVoicevoxCheck < CheckVoicevoxEvery || !_voicevoxCheck.IsCompleted) return;
+        _sinceVoicevoxCheck = 0;
+        _voicevoxCheck = Task.Run(_voicevox.CheckAsync);
+    }
+
     /// <summary>The button is there during dialogues, and otherwise while the pop-up key is held.</summary>
     private void UpdateVoiceSwitch(SKPoint mouse, bool isHeld)
     {
         IReadOnlyList<IGameText> texts = _game.Screen.Texts;
         SKRect? dialogue = texts.Select(text => text.DialogueBox).LastOrDefault(box => box != null);
-        if (dialogue != null || (isHeld && texts.Count > 0)) _voiceSwitch.Draw(mouse, dialogue);
+        if (_voicevox.IsOpen && (dialogue != null || (isHeld && texts.Count > 0))) _voiceSwitch.Draw(mouse, dialogue);
         else _voiceSwitch.Hide();
     }
 

@@ -21,7 +21,7 @@ For the ready-made Unity way, the game also has to show its text with TextMesh P
 
 ## Unity with BepInEx
 
-[KotoPeek for Dave the Diver](https://github.com/RaiLTC/KotoPeek-DaveTheDiver) is a complete example.
+[KotoPeek - Dave the Diver](https://github.com/RaiLTC/KotoPeek-DaveTheDiver) is a complete example.
 
 **1.** Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) in the game and start the game once.
 
@@ -129,6 +129,7 @@ Finding the text is the real work. Two ways that work well:
 - **Male or female voices:** return the characters in `CharacterVoices` (`true` for male). Characters that aren't in it use the voice that is picked in the settings.
 - **Voices that stay with a save:** in `Start`, keep `mod.CharacterVoices`, and call `StartNewGame`, `LoadFrom(slot)` and `SaveTo(slot)` when the game does that. KotoPeek never changes the save itself.
 - **Furigana of the game:** if you can hide it, return `true` in `HasFurigana` and follow `settings.Furigana` in `ApplySettings`. `IGameText.Text` must not contain furigana.
+- **A way to support you:** return the address of your page in `SupportLink`, and the settings get a "Buy me a coffee" button at the bottom.
 - **Another website for words:** add a class with `IWordService`, like `Jiten.cs`.
 
 ## When something doesn't work
