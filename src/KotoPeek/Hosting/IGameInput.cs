@@ -39,6 +39,6 @@ public interface IGameInput
     /// </summary>
     public string? FindPressedKey();
 
-    /// <summary>Digits, \b for backspace and \r for enter that were just pressed, for the number field in the settings.</summary>
+    /// <summary>Digits, the letters a to f, \b for backspace and \r for enter that were just pressed, for the number and color fields in the settings.</summary>
     public IEnumerable<char> GetTyped();
 }

@@ -6,6 +6,7 @@ namespace KotoPeek.Hosting;
 internal static class KeyNames
 {
     private const int CodeToCharacter = 2;
+    private const int Backspace = 0x08, Enter = 0x0D, NumpadZero = 0x60;
 
     /// <summary>Keys whose character depends on the keyboard, such as ; or ö.</summary>
     private static readonly int[] CharacterKeys = { 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC0, 0xDB, 0xDC, 0xDD, 0xDE, 0xDF, 0xE2 };
@@ -25,8 +26,8 @@ internal static class KeyNames
             ["Mouse 5"] = 0x06,
             ["Space"] = 0x20,
             ["Tab"] = 0x09,
-            ["Enter"] = 0x0D,
-            ["Backspace"] = 0x08,
+            ["Enter"] = Enter,
+            ["Backspace"] = Backspace,
             ["Caps Lock"] = 0x14,
             ["Insert"] = 0x2D,
             ["Delete"] = 0x2E,
@@ -48,7 +49,7 @@ internal static class KeyNames
         for (int digit = 0; digit <= 9; digit++)
         {
             codes[digit.ToString()] = '0' + digit;
-            codes[$"Numpad {digit}"] = 0x60 + digit;
+            codes[$"Numpad {digit}"] = NumpadZero + digit;
         }
         for (int number = 1; number <= 12; number++)
             if (number != 8) codes[$"F{number}"] = 0x6F + number; // F8 opens the settings
@@ -57,6 +58,15 @@ internal static class KeyNames
             var character = (char)(MapVirtualKey(code, CodeToCharacter) & 0xFFFF);
             if (character > ' ') codes.TryAdd(char.ToUpperInvariant(character).ToString(), code);
         }
+        return codes;
+    }
+
+    /// <summary>What can be typed into the fields of the settings, see <see cref="IGameInput.GetTyped"/>.</summary>
+    public static Dictionary<int, char> CreateTypedCodes()
+    {
+        var codes = new Dictionary<int, char> { [Backspace] = '\b', [Enter] = '\r' };
+        for (int digit = 0; digit <= 9; digit++) codes['0' + digit] = codes[NumpadZero + digit] = (char)('0' + digit);
+        for (char letter = 'A'; letter <= 'F'; letter++) codes[letter] = char.ToLowerInvariant(letter);
         return codes;
     }
 

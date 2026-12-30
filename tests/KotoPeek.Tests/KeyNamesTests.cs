@@ -19,4 +19,12 @@ public class KeyNamesTests
 
         Assert.Empty(KeyNames.CreateCodes().Values.Intersect(taken));
     }
+
+    [Fact]
+    public void CanTypeAColor()
+    {
+        IEnumerable<char> typed = KeyNames.CreateTypedCodes().Values;
+
+        Assert.Subset(typed.ToHashSet(), "0123456789abcdef\b\r".ToHashSet());
+    }
 }

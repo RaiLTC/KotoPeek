@@ -10,9 +10,6 @@ namespace KotoPeek.Hosting;
 /// </summary>
 public abstract class WindowsInput : IGameInput
 {
-    private const int Backspace = 0x08, Enter = 0x0D;
-    private const int Digit = 0x30, NumpadDigit = 0x60;
-
     private static readonly Dictionary<InputKey, int> Codes = new()
     {
         [InputKey.LeftButton] = 0x01,
@@ -21,7 +18,7 @@ public abstract class WindowsInput : IGameInput
         [InputKey.Settings] = 0x77
     };
 
-    private static readonly Dictionary<int, char> TypedCodes = CreateTypedCodes();
+    private static readonly Dictionary<int, char> TypedCodes = KeyNames.CreateTypedCodes();
 
     private static readonly Dictionary<string, int> KeyCodes = KeyNames.CreateCodes();
 
@@ -71,13 +68,6 @@ public abstract class WindowsInput : IGameInput
     public string? FindPressedKey() => KeyCodes.FirstOrDefault(key => IsCodeDown(key.Value)).Key;
 
     public IEnumerable<char> GetTyped() => _typed;
-
-    private static Dictionary<int, char> CreateTypedCodes()
-    {
-        var codes = new Dictionary<int, char> { [Backspace] = '\b', [Enter] = '\r' };
-        for (int i = 0; i < 10; i++) codes[Digit + i] = codes[NumpadDigit + i] = (char)('0' + i);
-        return codes;
-    }
 
     private void UpdateMouse()
     {
